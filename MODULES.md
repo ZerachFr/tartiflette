@@ -22,6 +22,22 @@ Les identifiants s’écrivent en minuscules, sans accents ni espaces : `trous-n
 
 Chaque module porte un `"version"` entier. Quand le même module existe à deux endroits (site et import), l’appli garde la version la plus élevée. Pour publier une correction, on augmente la version.
 
+## Moteur et modules séparés
+
+Le moteur, c’est `index.html`, `sw.js`, `manifest.webmanifest` et les icônes. Les modules vivent à part, dans le dossier `packs/`, listés par `packs/index.json`. On peut donc faire évoluer l’un sans toucher à l’autre : ajouter un module, c’est déposer son fichier et l’ajouter à l’index ; en retirer un, c’est l’enlever de l’index. Le service worker ne liste plus les modules : il les met en cache au fur et à mesure qu’ils sont chargés.
+
+`packs/index.json` contient au minimum `{ "modules": [ { "file": "espace.json" } ] }`. L’export ajoute à chaque entrée des informations descriptives (`type`, `id`, `title`, `version`, `target`, `emoji`, `description`, `notions`, `built`), ignorées par le moteur actuel mais utiles pour un futur catalogue.
+
+## Exporter des modules
+
+Réglages, puis « Exporter des modules » (ou le bouton « Exporter » de chaque domaine dans l’écran Modules). On coche des domaines, des extensions et des thèmes, puis on choisit un format :
+
+- **Archive .zip, prête à publier** : un dossier `packs/` avec un fichier .json par module et son `index.json`. Il suffit de le copier à côté du moteur.
+- **Un seul fichier .json groupé** (`"type": "bundle"`) : il s’importe d’un coup dans Modules, « Mettre à jour le contenu ».
+- **Fichiers .json séparés** : un téléchargement par module.
+
+Si un seul module est coché, il est enregistré directement dans `<id>.json`. Les fichiers exportés sont les modules d’origine, extensions non fusionnées, débarrassés des champs internes de l’appli (`_key`, `_source`, `_importedAt`) ; seul `_built` est conservé, car il sert à comparer deux copies de même version. L’export ne modifie rien sur l’appareil.
+
 ## Structure d’un domaine
 
 ```json

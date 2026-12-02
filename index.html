@@ -251,10 +251,6 @@ input[type="text"], input[type="search"] { width: 100%; border: 1.5px solid var(
 .sheet { position: fixed; inset: 0; z-index: 45; background: rgba(8, 10, 14, .5); display: flex; align-items: flex-end; justify-content: center; }
 .sheet-in { background: var(--surface); width: 100%; max-width: 760px; max-height: 85vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); }
 .sheet-in h3 { margin-top: 0; }
-figure.pic { margin: 1.4em 0; text-align: center; }
-figure.pic img { max-width: 100%; max-height: 420px; width: auto; height: auto; display: block; margin: 0 auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 2px 14px rgba(0, 0, 0, .14); cursor: zoom-in; }
-figure.pic figcaption { font-family: var(--f-ui); font-size: .85rem; color: var(--muted); margin-top: 7px; line-height: 1.4; }
-.sheet .zoom-img { max-width: 100%; max-height: 72vh; border-radius: 12px; display: block; margin: 0 auto 12px; }
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 999px; font-size: .9rem; z-index: 60; max-width: 90vw; text-align: center; }
 .empty { text-align: center; padding: 30px 12px; color: var(--muted); }
 .profile-row { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -297,6 +293,14 @@ select { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; back
 .theme-chip small b { font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .theme-chip { transition: none; } .theme-chip:hover { transform: none; } }
 .nav .count.soft { background: var(--muted); }
+/* Export de modules */
+.exp-card { padding-top: 6px; padding-bottom: 6px; }
+.exp-row { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; cursor: pointer; min-height: 44px; }
+.exp-row input { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--l1); }
+.exp-sub { margin-left: 32px; border-left: 2px solid var(--line); padding-left: 12px; margin-bottom: 8px; }
+.exp-sub .btn { margin-top: 4px; }
+.exp-bar { position: sticky; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); padding: 12px 0; background: linear-gradient(transparent, var(--paper) 30%); }
+.exp-bar .btn { width: 100%; }
 @media (max-width: 420px) { .settings-links { grid-template-columns: 1fr; } }
 
 
@@ -442,23 +446,6 @@ div.path { margin: 0; padding: 0; }
 .news-card { border-left: 4px solid var(--l2); margin: 0 0 14px; }
 .news-card ul { margin: 8px 0; padding-left: 18px; }
 .news-card li { margin-bottom: 4px; }
-
-/* Illustrations des modules : les classes reprennent les couleurs du thème */
-.illus { margin: 1.2em 0; }
-.illus svg { max-width: 520px; margin: 0 auto; }
-.illus figcaption { margin-top: 8px; }
-.illus .s { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.illus .t { fill: none; stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
-.illus .f { fill: var(--soft); stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
-.illus .w { fill: var(--surface); stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
-.illus .a { fill: var(--accent); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
-.illus .as { fill: none; stroke: var(--accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.illus .ink { fill: var(--ink); }
-.illus .ld { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 3; }
-.illus .dot { fill: var(--muted); }
-.illus text { fill: var(--ink); font-family: var(--f-ui); font-size: 13px; }
-.illus text.m { fill: var(--muted); font-size: 12px; }
-.illus .bar { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
 
 </style>
 </head>
@@ -787,41 +774,11 @@ const T = (function () {
     return String(text || "").trim().split(/\n\s*\n/).map(b => {
       b = b.trim();
       if (b.startsWith("::figure ")) return figure(b.slice(9).trim());
-      if (b.startsWith("::image ")) return illus(b.slice(8).trim(), pid);
-      if (/^!\[/.test(b)) return b.split(/\n/).map(l => {
-        const im = l.match(/^!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)\s*$/);
-        if (im) return `<figure class="pic" data-act="zoom" data-src="${esc(im[2])}" role="button" tabindex="0" aria-label="${im[1] ? esc(im[1]) : "Illustration"}"><img src="${esc(im[2])}" alt="${esc(im[1] || "")}" loading="lazy" decoding="async">${im[1] ? `<figcaption>${inline(im[1], pid)}</figcaption>` : ""}</figure>`;
-        return `<p>${autoLink(inline(l, pid), pid, linked).replace(/\n/g, "<br>")}</p>`;
-      }).join("");
       if (b.startsWith("## ")) return `<h3>${inline(b.slice(3), pid)}</h3>`;
       if (b.startsWith("> ")) return `<div class="callout">${autoLink(inline(b.replace(/^> ?/gm, ""), pid), pid, linked)}</div>`;
       if (/^- /.test(b)) return `<ul>${b.split(/\n/).map(l => `<li>${autoLink(inline(l.replace(/^- /, ""), pid), pid, linked)}</li>`).join("")}</ul>`;
       return `<p>${autoLink(inline(b, pid), pid, linked).replace(/\n/g, "<br>")}</p>`;
     }).join("");
-  }
-
-  const APP_VERSION = "12";
-  /* ---------- Illustrations fournies par les modules ---------- */
-  // Un module peut fournir des dessins vectoriels (champ « images ») qu’une fiche affiche avec « ::image identifiant ».
-  // Le dessin est nettoyé : aucun script, aucun attribut d’événement, aucun lien externe ne passe.
-  function cleanSvg(svg) {
-    const t = String(svg || "").trim();
-    if (!/^<svg[\s>]/i.test(t) || !/<\/svg>$/i.test(t)) return "";
-    return t.replace(/<(script|foreignObject|iframe|object|embed|image|use|a)\b[\s\S]*?(<\/\1>|\/>)/gi, "")
-      .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-      .replace(/\s(href|xlink:href)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-      .replace(/javascript:/gi, "");
-  }
-  function illus(id, pid) {
-    const im = PK[pid] && PK[pid].images && PK[pid].images[id];
-    if (!im) return `<div class="figure illus small muted">Illustration indisponible. Mets à jour le module depuis Réglages, puis « Modules et mises à jour ».</div>`;
-    let svg = cleanSvg(im.svg);
-    if (!svg) return "";
-    // Safari a besoin d’une largeur, d’une hauteur et d’un rapport explicites pour garder les proportions.
-    const vb = (svg.match(/viewBox="\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)\s*"/) || []);
-    const w = Number(vb[1]) || 360, hh = Number(vb[2]) || 220;
-    svg = svg.replace(/^<svg/i, `<svg role="img" aria-label="${esc(im.t || "")}" width="${w}" height="${hh}" preserveAspectRatio="xMidYMid meet" style="aspect-ratio:${w} / ${hh};width:100%;height:auto"`);
-    return `<figure class="figure illus">${im.t ? `<div class="ft">${esc(im.t)}</div>` : ""}${svg}${im.c ? `<figcaption class="small muted">${inline(im.c, pid)}</figcaption>` : ""}</figure>`;
   }
 
   /* ---------- Figures interactives ---------- */
@@ -903,7 +860,7 @@ const T = (function () {
     });
   }
 
-  return { APP_VERSION, KEY, LEVELS, INTERVALS, DOMAINS, KINDS, THEMES, get S() { return S; }, set S(v) { S = v; }, get memoryOnly() { return memoryOnly; }, P, save, uid, freshProfile, defaults,
+  return { KEY, LEVELS, INTERVALS, DOMAINS, KINDS, THEMES, get S() { return S; }, set S(v) { S = v; }, get memoryOnly() { return memoryOnly; }, P, save, uid, freshProfile, defaults,
     $, esc, today, addDays, shuffle, clone, toast, seasonTheme, resolvedTheme, isDark, applyPrefs,
     RAW, get PACKS() { return PACKS; }, PK, loadModules, importModule, importBundle, removeModule, isExt, isThemes, validModule, allThemes, moduleThemes, findTheme,
     levelsOf, nkey, stampsOf, topLevel, dueItems, reqKey, hasReq, toggleReq, flagBtn, stampSVG, minis, domainInfo, md, rich, inline, drawFigures, resetFig };
@@ -913,7 +870,7 @@ const T = (function () {
 <script>
 (function () {
   "use strict";
-  const { APP_VERSION, LEVELS, INTERVALS, KINDS, THEMES, P, save, uid, freshProfile, $, esc, today, addDays, shuffle, toast, PK,
+  const { LEVELS, INTERVALS, KINDS, THEMES, P, save, uid, freshProfile, $, esc, today, addDays, shuffle, toast, PK,
     levelsOf, nkey, stampsOf, topLevel, dueItems, toggleReq, flagBtn, stampSVG, minis, domainInfo, md, rich, drawFigures, resetFig } = T;
   const S = () => T.S;
   const UPCOMING = [["ia", "🤖", "L’intelligence artificielle"], ["philosophie", "🦉", "La philosophie"]];
@@ -1070,7 +1027,7 @@ const T = (function () {
       ${fresh.length ? `<div class="card news-card"><strong><span class="tag new">Nouveau</span> Depuis ta dernière visite</strong><ul>${fresh.map(x => `<li><span class="small muted">${esc(String(x.date).split("-").reverse().join("/"))}</span> ${esc(x.text)}</li>`).join("")}</ul><p class="small muted" style="margin:0">Les notions concernées portent le repère « Nouveau » jusqu’à ce que tu les ouvres.</p></div>` : ""}
       <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab" role="tab" data-act="ptab" data-k="${k}" aria-selected="${tab === k}">${l}</button>`).join("")}</div>`;
     if (tab === "path") {
-      h += `<div class="lead reading">${md(p.intro || "", p.id)}</div>` + pathHTML(p);
+      h += `<p class="lead">${esc(p.intro || "")}</p>` + pathHTML(p);
       if (p.resources && p.resources.length) h += `<h2>Pour tout le sujet</h2>` + resList(p.resources);
       h += `<div class="row" style="margin-top:18px">${flagBtn({ pack: p.id, kind: "nouvelle", ref: "sujet", label: "Nouvelles notions pour " + p.title }, "Proposer d’autres notions")}</div>`;
     }
@@ -1189,7 +1146,7 @@ const T = (function () {
 
   /* ---------- Recherche ---------- */
   const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const plain = t => String(t || "").replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, "$1").replace(/\[\[@?([^\]]+)\]\]/g, "$1").replace(/\{\{[^}|]+\|([^}]+)\}\}/g, "$1").replace(/\{\{([^}]+)\}\}/g, "$1").replace(/::figure \w+/g, "").replace(/::image [\w-]+/g, "").replace(/^##? |^> /gm, "").replace(/\*\*/g, "");
+  const plain = t => String(t || "").replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, "$1").replace(/\[\[@?([^\]]+)\]\]/g, "$1").replace(/\{\{[^}|]+\|([^}]+)\}\}/g, "$1").replace(/\{\{([^}]+)\}\}/g, "$1").replace(/::figure \w+/g, "").replace(/^##? |^> /gm, "").replace(/\*\*/g, "");
   let INDEX = null;
   function buildIndex() {
     INDEX = [];
@@ -1388,11 +1345,10 @@ const T = (function () {
   function vModules() {
     const cd = S().settings.contentDate;
     let h = `<h1>Modules</h1>
-      <p class="small muted">Version de l’appli : ${esc(APP_VERSION)}${APP_VERSION >= "11" ? " (avec illustrations)" : ""}</p>
       <div class="card update-card"><h2 style="margin-top:0">Mettre à jour le contenu</h2><p class="small">Quand je t’envoie un fichier <strong>tartiflette-mise-a-jour</strong>, enregistre-le sur ton téléphone, puis choisis-le ici. Tous les sujets sont mis à jour d’un coup, sans passer par GitHub, et ta progression est conservée.${cd ? ` Dernière mise à jour installée : ${esc(String(cd).slice(0, 10).split("-").reverse().join("/"))}.` : ""}</p><label class="btn primary">Choisir le fichier de mise à jour<input type="file" accept=".json,application/json" id="mod-file" hidden></label></div>
       <p class="lead">Un domaine (l’Espace, la Philosophie…) est un module de base. Une extension ajoute ou complète des contenus d’un domaine existant : nouvelles notions, niveaux, figures, jalons, questions. Un module de thèmes ajoute des palettes de couleurs. Installer ou mettre à jour un module ne touche jamais à ta progression.</p>`;
     T.PACKS.forEach(p => {
-      h += `<div class="card"><div class="spread"><div><strong>${esc(p.emoji || "")} ${esc(p.title)}</strong><div class="small muted">Version ${esc(p.version || 1)}, ${p._real.length} notions, état des connaissances ${esc(p.knowledge || "")}, source : ${esc(p._source || "")}</div></div>${p._source === "importé" ? `<button class="btn small danger" data-act="del-mod" data-k="p" data-id="${esc(p.id)}">Retirer</button>` : ""}</div>`;
+      h += `<div class="card"><div class="spread"><div><strong>${esc(p.emoji || "")} ${esc(p.title)}</strong><div class="small muted">Version ${esc(p.version || 1)}, ${p._real.length} notions, état des connaissances ${esc(p.knowledge || "")}, source : ${esc(p._source || "")}</div></div><div class="row" style="flex:0 0 auto;gap:6px"><button class="btn small" data-act="exp-one" data-k="p" data-id="${esc(p.id)}">Exporter</button>${p._source === "importé" ? `<button class="btn small danger" data-act="del-mod" data-k="p" data-id="${esc(p.id)}">Retirer</button>` : ""}</div></div>`;
       if (p._exts.length) h += `<ul class="section-list" style="margin-top:8px">${p._exts.map(e => `<li class="spread"><span><strong>${esc(e.title || e.id)}</strong><span class="small muted"> version ${esc(e.version || 1)}${e._importedAt ? ", importée le " + esc(e._importedAt.split("-").reverse().join("/")) : ""}, ${esc(e._source || "")}</span>${e.description ? `<div class="small">${esc(e.description)}</div>` : ""}</span>${e._source === "importé" ? `<button class="btn small danger" data-act="del-mod" data-k="x" data-id="${esc(e.id)}">Retirer</button>` : ""}</li>`).join("")}</ul>`;
       else h += `<p class="small muted" style="margin:8px 0 0">Aucune extension.</p>`;
       h += `</div>`;
@@ -1401,7 +1357,121 @@ const T = (function () {
     if (tm.length) h += `<h2>Thèmes</h2>` + tm.map(m => `<div class="card"><div class="spread"><div><strong>${esc(m.emoji || "🎨")} ${esc(m.title)}</strong><div class="small muted">Version ${esc(m.version || 1)}, ${m.themes.length} thème${m.themes.length > 1 ? "s" : ""}, source : ${esc(m._source || "")}</div>${m.description ? `<div class="small">${esc(m.description)}</div>` : ""}</div>${m._source === "importé" ? `<button class="btn small danger" data-act="del-mod" data-k="t" data-id="${esc(m.id)}">Retirer</button>` : ""}</div></div>`).join("");
     const orphans = Object.values(T.RAW.exts).filter(e => !PK[e.target]);
     if (orphans.length) h += `<h2>En attente</h2><p class="small muted">Extensions dont le domaine n’est pas installé.</p>` + orphans.map(e => `<div class="card small">${esc(e.title || e.id)} (pour « ${esc(e.target)} »)</div>`).join("");
+    h += `<h2>Exporter</h2><div class="card"><p class="small">Enregistre un ou plusieurs modules en JSON, pour les publier séparément du moteur, les partager ou les sauvegarder.</p><button class="btn" data-act="view" data-v="export">Choisir les modules à exporter</button></div>`;
     h += `<h2>Importer</h2><div class="card"><p class="small">Choisis un fichier .json reçu : l’appli reconnaît seule s’il s’agit d’un nouveau domaine, d’une mise à jour, d’une extension ou de thèmes. Si une version plus récente est déjà installée, elle est conservée.</p><label class="btn">Importer un module<input type="file" accept=".json,application/json" id="mod-file-2" hidden></label></div>`;
+    return h;
+  }
+
+  /* ---------- Export de modules ---------- */
+  // Sélection en cours (non enregistrée) : clés « p:id », « x:id », « t:id ».
+  const EXP = { sel: new Set(), fmt: "zip" };
+  const expKey = (k, id) => k + ":" + id;
+  function expRaw(key) {
+    const [k, id] = [key.slice(0, 1), key.slice(2)];
+    return (k === "x" ? T.RAW.exts : k === "t" ? T.RAW.themes : T.RAW.packs)[id];
+  }
+  // Copie propre d’un module : on retire les champs internes de l’appli (_key, _source, _importedAt…), sauf _built qui sert à comparer les versions.
+  function cleanModule(m) {
+    const c = JSON.parse(JSON.stringify(m));
+    Object.keys(c).forEach(k => { if (k.startsWith("_") && k !== "_built") delete c[k]; });
+    return c;
+  }
+  function expFileName(key, used) {
+    const m = expRaw(key); let base = String(m.id).toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+    let f = base + ".json", i = 2;
+    while (used.has(f)) f = base + "-" + (i++) + ".json";
+    used.add(f); return f;
+  }
+  function expSelection() {
+    // Ordre stable : domaines, puis extensions (par domaine et ordre), puis thèmes.
+    const order = k => k[0] === "p" ? 0 : k[0] === "x" ? 1 : 2;
+    return [...EXP.sel].filter(k => expRaw(k)).sort((a, b) => order(a) - order(b) || (expRaw(a).target || "").localeCompare(expRaw(b).target || "") || ((expRaw(a).order || 0) - (expRaw(b).order || 0)) || a.localeCompare(b));
+  }
+  function expMeta(m) {
+    const o = { type: T.isExt(m) ? "extension" : T.isThemes(m) ? "themes" : "domaine", id: m.id, title: m.title || m.id, version: Number(m.version) || 1 };
+    if (m.target) o.target = m.target;
+    if (m.emoji) o.emoji = m.emoji;
+    if (m.description || m.subtitle) o.description = m.description || m.subtitle;
+    if (Array.isArray(m.notions) && !T.isExt(m)) o.notions = m.notions.filter(n => !n.group).length;
+    if (m._built) o.built = m._built;
+    return o;
+  }
+  // Archive ZIP sans compression (format « stored »), suffisante pour du JSON et lisible partout.
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function makeZip(files) {
+    const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+    const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    for (const f of files) {
+      const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, dosT, true); h.setUint16(12, dosD, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+      h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), name, data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+      c.setUint16(12, dosT, true); c.setUint16(14, dosD, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+      c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      central.push(new Uint8Array(c.buffer), name);
+      off += 30 + name.length + data.length;
+    }
+    const cSize = central.reduce((a, b) => a + b.length, 0);
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cSize, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
+  }
+  function downloadBlob(blob, name) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  function exportOne(key) {
+    const m = expRaw(key); if (!m) return;
+    download(cleanModule(m), expFileName(key, new Set()));
+    toast(`« ${m.title || m.id} » exporté.`);
+  }
+  async function runExport() {
+    const keys = expSelection(); if (!keys.length) { toast("Choisis au moins un module."); return; }
+    const used = new Set(), items = keys.map(k => ({ k, m: expRaw(k), file: expFileName(k, used) }));
+    const stamp = today();
+    if (keys.length === 1) { download(cleanModule(items[0].m), items[0].file); toast("Module exporté."); return; }
+    if (EXP.fmt === "bundle") {
+      download({ app: "tartiflette", type: "bundle", built: new Date().toISOString(), modules: items.map(x => cleanModule(x.m)) }, "tartiflette-modules-" + stamp + ".json");
+      toast(`${items.length} modules exportés dans un seul fichier.`); return;
+    }
+    if (EXP.fmt === "files") {
+      for (const x of items) { download(cleanModule(x.m), x.file); await new Promise(r => setTimeout(r, 400)); }
+      toast(`${items.length} fichiers exportés.`); return;
+    }
+    const index = { app: "tartiflette", exported: new Date().toISOString(), modules: items.map(x => Object.assign({ file: x.file }, expMeta(x.m))) };
+    const files = [{ name: "packs/index.json", data: JSON.stringify(index, null, 2) }].concat(items.map(x => ({ name: "packs/" + x.file, data: JSON.stringify(cleanModule(x.m), null, 2) })));
+    downloadBlob(makeZip(files), "tartiflette-modules-" + stamp + ".zip");
+    toast(`Archive de ${items.length} modules exportée.`);
+  }
+  function vExport() {
+    const sel = EXP.sel;
+    // On retire de la sélection ce qui n’existe plus.
+    [...sel].forEach(k => { if (!expRaw(k)) sel.delete(k); });
+    const box = (key, label, sub) => `<label class="exp-row"><input type="checkbox" data-exp="${esc(key)}" ${sel.has(key) ? "checked" : ""}><span><strong>${label}</strong>${sub ? `<span class="small muted"> ${sub}</span>` : ""}</span></label>`;
+    const domains = Object.values(T.RAW.packs).sort((a, b) => (a.title || a.id).localeCompare(b.title || b.id, "fr"));
+    const exts = Object.values(T.RAW.exts), themes = Object.values(T.RAW.themes);
+    const total = domains.length + exts.length + themes.length;
+    let h = `<h1>Exporter des modules</h1><p class="lead">Choisis les modules à enregistrer en JSON. Tu pourras les publier à part du moteur, les envoyer à quelqu’un, ou les réimporter plus tard. L’export ne modifie rien sur cet appareil.</p>`;
+    h += `<div class="row wrap" style="margin-bottom:12px"><button class="btn small" data-act="exp-all">Tout cocher (${total})</button><button class="btn small" data-act="exp-none">Tout décocher</button></div>`;
+    h += `<h2>Domaines et extensions</h2>`;
+    domains.forEach(p => {
+      const mine = exts.filter(e => e.target === p.id).sort((a, b) => (a.order || 0) - (b.order || 0) || a.id.localeCompare(b.id));
+      h += `<div class="card exp-card">${box(expKey("p", p.id), esc((p.emoji ? p.emoji + " " : "") + (p.title || p.id)), `version ${esc(p.version || 1)}, ${(p.notions || []).filter(n => !n.group).length} notions`)}`;
+      if (mine.length) h += `<div class="exp-sub">${mine.map(e => box(expKey("x", e.id), esc(e.title || e.id), `extension, version ${esc(e.version || 1)}`)).join("")}<button class="btn small" data-act="exp-family" data-id="${esc(p.id)}">Cocher le domaine et ses ${mine.length} extension${mine.length > 1 ? "s" : ""}</button></div>`;
+      h += `</div>`;
+    });
+    const orphans = exts.filter(e => !T.RAW.packs[e.target]);
+    if (orphans.length) h += `<h3>Extensions sans domaine installé</h3><div class="card exp-card">${orphans.map(e => box(expKey("x", e.id), esc(e.title || e.id), `pour « ${esc(e.target)} »`)).join("")}</div>`;
+    if (themes.length) h += `<h2>Thèmes</h2><div class="card exp-card">${themes.map(m => box(expKey("t", m.id), esc((m.emoji ? m.emoji + " " : "") + (m.title || m.id)), `${m.themes.length} thème${m.themes.length > 1 ? "s" : ""}`)).join("")}</div>`;
+    const n = expSelection().length;
+    const fmt = (v, t, d) => `<label class="exp-row"><input type="radio" name="exp-fmt" data-expfmt="${v}" ${EXP.fmt === v ? "checked" : ""}><span><strong>${t}</strong><span class="small muted"> ${d}</span></span></label>`;
+    h += `<h2>Format</h2><div class="card exp-card">${n === 1 ? `<p class="small" style="margin:0">Un seul module choisi : il sera enregistré dans un fichier .json à son nom.</p>` : fmt("zip", "Archive .zip, prête à publier", "un fichier .json par module, rangés dans un dossier packs avec son index.json. Il suffit de copier ce dossier à côté du moteur.") + fmt("bundle", "Un seul fichier .json groupé", "s’importe d’un coup dans Modules, « Mettre à jour le contenu ».") + fmt("files", "Fichiers .json séparés", "un téléchargement par module ; le navigateur peut demander l’autorisation.")}</div>`;
+    h += `<div class="exp-bar"><button class="btn primary" data-act="exp-go" ${n ? "" : "disabled"}>${n ? `Exporter ${n} module${n > 1 ? "s" : ""}` : "Choisis des modules"}</button></div>`;
     return h;
   }
 
@@ -1410,7 +1480,8 @@ const T = (function () {
     const s = S();
     let h = `<h1>Réglages</h1>`;
     h += `<div class="settings-links"><button class="card link-card" data-act="view" data-v="requests"><span class="emoji" aria-hidden="true">✎</span><span><strong>À développer</strong><span class="small muted">${s.requests.length} demande${s.requests.length > 1 ? "s" : ""} en attente</span></span></button>
-      <button class="card link-card" data-act="view" data-v="modules"><span class="emoji" aria-hidden="true">🧩</span><span><strong>Modules et mises à jour</strong><span class="small muted">${T.PACKS.length} domaine${T.PACKS.length > 1 ? "s" : ""}, ${Object.keys(T.RAW.exts).length} extension${Object.keys(T.RAW.exts).length > 1 ? "s" : ""}, ${Object.keys(T.RAW.themes).length} thème${Object.keys(T.RAW.themes).length > 1 ? "s" : ""}</span></span></button></div>`;
+      <button class="card link-card" data-act="view" data-v="modules"><span class="emoji" aria-hidden="true">🧩</span><span><strong>Modules et mises à jour</strong><span class="small muted">${T.PACKS.length} domaine${T.PACKS.length > 1 ? "s" : ""}, ${Object.keys(T.RAW.exts).length} extension${Object.keys(T.RAW.exts).length > 1 ? "s" : ""}, ${Object.keys(T.RAW.themes).length} thème${Object.keys(T.RAW.themes).length > 1 ? "s" : ""}</span></span></button>
+      <button class="card link-card" data-act="view" data-v="export"><span class="emoji" aria-hidden="true">📦</span><span><strong>Exporter des modules</strong><span class="small muted">Enregistrer des sujets en JSON, séparés du moteur</span></span></button></div>`;
     const chip = t => {
       const light = THEMES.find(x => x.id === "light").vars, dark = THEMES.find(x => x.id === "dark").vars;
       let v = t.vars, bg, extra = "";
@@ -1441,7 +1512,7 @@ const T = (function () {
   function render() {
     const s = S(); const v = s.nav.view; const p = PK[s.nav.pack];
     if (p && ["pack", "notion", "person"].includes(v)) { ack().lastUsed[p.id] = Date.now(); if (v === "notion" && s.nav.notion) touchNotion(p, s.nav.notion); save(); }
-    const titles = { home: "", pack: p ? p.title : "", notion: p ? p.title : "", person: p ? p.title : "", quiz: "Test", review: "Révisions", discover: "Découverte", settings: "Réglages", requests: "À développer", modules: "Modules", search: "Rechercher" };
+    const titles = { home: "", pack: p ? p.title : "", notion: p ? p.title : "", person: p ? p.title : "", quiz: "Test", review: "Révisions", discover: "Découverte", settings: "Réglages", requests: "À développer", modules: "Modules", export: "Exporter", search: "Rechercher" };
     document.documentElement.style.setProperty("--accent", (p ? (T.isDark() ? p.accentDark || p.accent : p.accent) : "") || "var(--l1)");
     const cur = s.profiles.find(x => x.id === s.current);
     const curN = v === "notion" && p ? p._n[s.nav.notion] : null;
@@ -1450,11 +1521,11 @@ const T = (function () {
     $("#top").innerHTML = `${v === "home" ? `<span style="flex:1"></span>` : `<button class="icon-btn" data-act="back" aria-label="Retour">${I.back}</button>${titleHTML}`}${curN && !curN.group ? `<button class="icon-btn notes-btn${hasNote ? " has" : ""}" data-act="notes-sheet" aria-label="Mes notes${hasNote ? " (une note existe)" : ""}">${I.note}</button>` : ""}${v === "search" ? "" : `<button class="icon-btn" data-act="view" data-v="search" aria-label="Rechercher">${I.loupe}</button>`}<button class="who" data-act="tab" data-v="settings" aria-label="Profil actuel : ${esc(cur ? cur.name : "")}">${esc(cur ? cur.name : "")}</button>`;
     resetFig();
     const m = $("#main");
-    m.innerHTML = v === "pack" ? vPack() : v === "notion" ? vNotion() : v === "person" ? vPerson() : v === "quiz" ? vQuiz() : v === "review" ? vReview() : v === "settings" ? vSettings() : v === "requests" ? vRequests() : v === "modules" ? vModules() : v === "search" ? vSearch() : v === "discover" ? vDiscover() : vHome();
+    m.innerHTML = v === "pack" ? vPack() : v === "notion" ? vNotion() : v === "person" ? vPerson() : v === "quiz" ? vQuiz() : v === "review" ? vReview() : v === "settings" ? vSettings() : v === "requests" ? vRequests() : v === "modules" ? vModules() : v === "export" ? vExport() : v === "search" ? vSearch() : v === "discover" ? vDiscover() : vHome();
     drawFigures(m);
     if (v === "search") { const qi = $("#search-q"); if (qi) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); } }
     document.body.dataset.view = v;
-    const main = v === "review" ? "review" : v === "discover" ? "discover" : ["settings", "requests", "modules"].includes(v) ? "settings" : "home";
+    const main = v === "review" ? "review" : v === "discover" ? "discover" : ["settings", "requests", "modules", "export"].includes(v) ? "settings" : "home";
     document.querySelectorAll(".nav button").forEach(b => b.setAttribute("aria-current", b.dataset.v === main ? "page" : "false"));
     const due = dueItems().length; const badge = $("#due-badge"); if (badge) { badge.textContent = due; badge.hidden = !due; }
     const rb = $("#req-badge"); if (rb) { rb.textContent = s.requests.length; rb.hidden = !s.requests.length; }
@@ -1504,13 +1575,6 @@ const T = (function () {
       }
       case "gloss-all": document.querySelectorAll(".sheet").forEach(x => x.remove()); go({ view: "pack", pack: d.p, tab: "glossary" }); setTimeout(() => { const e = document.getElementById("gl-" + d.g); if (e) { e.scrollIntoView({ block: "center" }); e.style.background = "var(--soft)"; } }, 40); break;
       case "close": document.querySelectorAll(".sheet").forEach(x => x.remove()); break;
-      case "zoom": {
-        const o = document.createElement("div"); o.className = "sheet";
-        o.innerHTML = `<div class="sheet-in" role="dialog" aria-modal="true" aria-label="Illustration agrandie"><img class="zoom-img" src="${esc(d.src)}" alt="" loading="lazy"><div class="row wrap"><button class="btn" data-act="close">Fermer</button><button class="btn small" data-act="open-src" data-src="${esc(d.src)}">Ouvrir l’original</button></div></div>`;
-        o.addEventListener("click", e => { if (e.target === o) o.remove(); });
-        document.body.appendChild(o); $(".btn", o).focus(); break;
-      }
-      case "open-src": window.open(d.src, "_blank", "noopener"); break;
       case "flag": {
         const r = JSON.parse(d.r); const on = toggleReq(r);
         el.setAttribute("aria-pressed", on); el.textContent = on ? "✓ Marqué à développer" : "✎ " + (d.l || "À développer");
@@ -1571,6 +1635,11 @@ const T = (function () {
         }).catch(() => toast("Copie impossible ici : utilise l’export."));
         break;
       }
+      case "exp-one": exportOne(expKey(d.k, d.id)); break;
+      case "exp-all": Object.keys(T.RAW.packs).forEach(id => EXP.sel.add(expKey("p", id))); Object.keys(T.RAW.exts).forEach(id => EXP.sel.add(expKey("x", id))); Object.keys(T.RAW.themes).forEach(id => EXP.sel.add(expKey("t", id))); render(); break;
+      case "exp-none": EXP.sel.clear(); render(); break;
+      case "exp-family": EXP.sel.add(expKey("p", d.id)); Object.values(T.RAW.exts).filter(e => e.target === d.id).forEach(e => EXP.sel.add(expKey("x", e.id))); render(); break;
+      case "exp-go": runExport(); break;
       case "del-mod": if (confirm("Retirer ce module ? Ta progression est conservée.")) T.removeModule(d.k, d.id).then(() => { T.applyPrefs(); render(); toast("Module retiré."); }); break;
       case "goto-themes": stack.length = 0; go({ view: "settings" }, false); setTimeout(() => { const t = document.getElementById("themes"); if (t) t.scrollIntoView({ block: "start" }); }, 30); break;
       case "search-go": {
@@ -1594,7 +1663,6 @@ const T = (function () {
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") document.querySelectorAll(".sheet").forEach(x => x.remove());
     if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("pack-row")) { e.preventDefault(); go({ view: "pack", pack: e.target.dataset.p, tab: "path" }); }
-    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("figure[data-act='zoom']")) { e.preventDefault(); e.target.click(); }
   });
   document.addEventListener("input", ev => {
     const el = ev.target; const s = S();
@@ -1613,6 +1681,8 @@ const T = (function () {
     if (el.dataset.act === "use-profile") { s.current = el.dataset.id; save(); render(); toast("Profil : " + (s.profiles.find(x => x.id === s.current) || {}).name); }
     if (el.id === "rq-pack") { $("#rq-newwrap").hidden = el.value !== "_new"; }
     if (el.dataset.act === "opt") { s.settings[el.dataset.k] = el.checked; save(); render(); }
+    if (el.dataset.exp) { if (el.checked) EXP.sel.add(el.dataset.exp); else EXP.sel.delete(el.dataset.exp); const y = window.scrollY; render(); window.scrollTo(0, y); }
+    if (el.dataset.expfmt && el.checked) { EXP.fmt = el.dataset.expfmt; }
     if ((el.id === "mod-file" || el.id === "mod-file-2") && el.files[0]) {
       try {
         const m = JSON.parse(await el.files[0].text());
